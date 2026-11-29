@@ -4,7 +4,7 @@ Vendor recruitment site for Mainstreet Acres Farmers Market (Redland, Miami). Pl
 Live: https://coco08161.github.io/mainstreet-acres-farmers-market/
 
 ## Pages
-- `index.html`: home (photo hero, product marquee, Saturday/Sunday market cards, story, seven vendor "seed packets", why join, chalkboard details + map, apply CTA)
+- `index.html`: home (photo hero, product marquee, weekend market card (vendors sell Saturday and Sunday), story, seven vendor "seed packets", why join, chalkboard details + map, apply CTA)
 - `vendors.html`: three steps (stacking cards), who we welcome, what we look for, FAQ
 - `apply.html`: vendor registration form + contact card
 - `about.html`: story, values, what you'll find on a market day
@@ -16,7 +16,7 @@ Live: https://coco08161.github.io/mainstreet-acres-farmers-market/
 - Respects "reduce motion". If GSAP doesn't load, all content still shows.
 
 ## Form safety
-FormSubmit AJAX → stephanie@cmgproducts.net. 12 s timeout, no double sends, loading and error states (keeps what the vendor typed, shows email fallback), honeypot, length limits, blank-only answers rejected. `apply.html?day=Saturday` pre-checks that day; picking a food/dairy category shows the Florida license field.
+FormSubmit AJAX → stephanie@cmgproducts.net. 12 s timeout, no double sends, loading and error states (keeps what the vendor typed, shows email fallback), honeypot, length limits, blank-only answers rejected. Optional product photos (up to 3): shrunk in the browser to ≤1600 px JPEG, 9 MB total cap; with photos the form sends as a normal multipart post (FormSubmit documents uploads only that way, 10 MB limit) and returns to `apply.html?sent=1`. Picking a food/dairy category shows the Florida license field.
 
 ## Before launch
 - **Photos** in `assets/img/` are Unsplash placeholders (saved locally as WebP). Replace with real market photos, same file names.

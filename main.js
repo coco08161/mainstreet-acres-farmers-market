@@ -85,11 +85,107 @@
     category.addEventListener("change", syncFood);
     syncFood();
 
-    // Preselect the market day from Register links (apply.html?day=Saturday)
-    var day = new URLSearchParams(location.search).get("day");
-    if (day && window.CSS && CSS.escape) {
-      var box = form.querySelector('input[name="Days"][value="' + CSS.escape(day) + '"]');
-      if (box) box.checked = true;
+    /* ---- Optional product photos ----
+       Up to 3. Each is shrunk in the browser (max 1600 px JPEG) so uploads stay
+       small; FormSubmit caps all files at 10 MB per form. Photos that can't be
+       shrunk (e.g. HEIC on some browsers) are kept only if under 3 MB. */
+    var MAX_PHOTOS = 3, MAX_RAW = 25 * 1024 * 1024, MAX_KEEP = 3 * 1024 * 1024, MAX_TOTAL = 9 * 1024 * 1024;
+    var photoInput = document.getElementById("f-photos");
+    var thumbs = document.getElementById("photo-thumbs");
+    var photoMsg = document.getElementById("photo-msg");
+    var dropzone = form.querySelector(".dropzone");
+    var canAttach = !!(window.DataTransfer && photoInput);
+    var photos = []; // { file: File, url: string }
+
+    var totalSize = function () { return photos.reduce(function (s, p) { return s + p.file.size; }, 0); };
+    var fmt = function (b) { return b > 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.round(b / 1024) + " KB"; };
+    var isImage = function (f) { return /^image\//.test(f.type) || /\.(heic|heif|jpe?g|png|webp)$/i.test(f.name); };
+
+    function shrink(file) {
+      return new Promise(function (resolve) {
+        var url = URL.createObjectURL(file);
+        var img = new Image();
+        img.onload = function () {
+          var scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+          var c = document.createElement("canvas");
+          c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(url);
+          c.toBlob(function (blob) {
+            if (!blob) return resolve(null);
+            var name = file.name.replace(/\.[^.]+$/, "") + ".jpg";
+            resolve(new File([blob], name, { type: "image/jpeg" }));
+          }, "image/jpeg", 0.82);
+        };
+        img.onerror = function () { URL.revokeObjectURL(url); resolve(null); };
+        img.src = url;
+      });
+    }
+
+    function renderThumbs() {
+      thumbs.innerHTML = "";
+      photos.forEach(function (p, i) {
+        var li = document.createElement("li");
+        var im = document.createElement("img"); im.src = p.url; im.alt = ""; li.appendChild(im);
+        var cap = document.createElement("span"); cap.textContent = fmt(p.file.size); li.appendChild(cap);
+        var rm = document.createElement("button"); rm.type = "button"; rm.className = "thumb-remove";
+        rm.setAttribute("aria-label", "Remove photo " + (i + 1)); rm.textContent = "×";
+        rm.addEventListener("click", function () { URL.revokeObjectURL(p.url); photos.splice(i, 1); renderThumbs(); photoMsg.textContent = ""; });
+        li.appendChild(rm);
+        thumbs.appendChild(li);
+      });
+      dropzone.classList.toggle("full", photos.length >= MAX_PHOTOS);
+    }
+
+    function addFiles(list) {
+      var files = Array.prototype.slice.call(list || []);
+      var notes = [];
+      var chain = Promise.resolve();
+      files.forEach(function (f) {
+        chain = chain.then(function () {
+          if (photos.length >= MAX_PHOTOS) { notes.push("Only " + MAX_PHOTOS + " photos can be added."); return; }
+          if (!isImage(f)) { notes.push(f.name + " isn't a photo."); return; }
+          if (f.size > MAX_RAW) { notes.push(f.name + " is too large."); return; }
+          return shrink(f).then(function (small) {
+            var use = small && small.size < f.size ? small : (f.size <= MAX_KEEP ? f : null);
+            if (!use) { notes.push(f.name + " couldn't be resized. Please use a JPG or PNG under 3 MB."); return; }
+            if (totalSize() + use.size > MAX_TOTAL) { notes.push("Photos are too large together. Try fewer photos."); return; }
+            photos.push({ file: use, url: URL.createObjectURL(use) });
+          });
+        });
+      });
+      return chain.then(function () {
+        photoMsg.textContent = notes.length ? Array.from(new Set(notes)).join(" ") : "";
+        renderThumbs();
+      });
+    }
+
+    if (canAttach) {
+      photoInput.removeAttribute("name"); // files are sent from the processed list, not this picker
+      photoInput.addEventListener("change", function () { addFiles(photoInput.files).then(function () { photoInput.value = ""; }); });
+      ["dragenter", "dragover"].forEach(function (t) { dropzone.addEventListener(t, function (e) { e.preventDefault(); dropzone.classList.add("over"); }); });
+      ["dragleave", "drop"].forEach(function (t) { dropzone.addEventListener(t, function (e) { e.preventDefault(); dropzone.classList.remove("over"); }); });
+      dropzone.addEventListener("drop", function (e) { if (e.dataTransfer && e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
+    }
+
+    // With photos, send as a normal form post (FormSubmit only documents file
+    // uploads that way), then come back to this page with ?sent=1.
+    function sendWithPhotos() {
+      var multi = {};
+      Array.prototype.slice.call(form.querySelectorAll("input[type=checkbox]:checked, input[type=radio]:checked")).forEach(function (el) {
+        if (el.name && el.name !== "Acknowledged") { (multi[el.name] = multi[el.name] || []).push(el.value); el.disabled = true; }
+      });
+      Object.keys(multi).forEach(function (k) {
+        var h = document.createElement("input"); h.type = "hidden"; h.name = k; h.value = multi[k].join(", "); form.appendChild(h);
+      });
+      form.querySelectorAll("input[type=text], input[type=email], input[type=tel], textarea").forEach(function (el) { el.value = el.value.trim(); });
+      photos.forEach(function (p, i) {
+        var dt = new DataTransfer(); dt.items.add(p.file);
+        var fi = document.createElement("input"); fi.type = "file"; fi.name = "Photo " + (i + 1); fi.hidden = true; fi.files = dt.files;
+        form.appendChild(fi);
+      });
+      form.querySelector('input[name="_next"]').value = new URL("apply.html?sent=1#apply", location.href).href;
+      HTMLFormElement.prototype.submit.call(form);
     }
 
     var isFilled = function (el) {
@@ -104,6 +200,12 @@
       success.focus({ preventScroll: true });
       success.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
     };
+    // Back from a photo upload (FormSubmit redirects to apply.html?sent=1)
+    if (new URLSearchParams(location.search).get("sent") === "1") {
+      form.style.display = "none";
+      success.classList.add("show");
+      setTimeout(function () { success.scrollIntoView({ block: "center" }); }, 300);
+    }
 
     form.addEventListener("submit", function (e) {
       e.preventDefault();
@@ -119,9 +221,16 @@
       }
       if (form.querySelector('[name="_honey"]').value) { showSuccess(); return; } // bots: pretend, send nothing
 
+      if (photos.length) {
+        sending = true; btn.disabled = true; btnLabel.textContent = "Uploading photos…";
+        sendWithPhotos();
+        return;
+      }
+
       var payload = {};
       new FormData(form).forEach(function (raw, key) {
-        var value = typeof raw === "string" ? raw.trim() : raw;
+        if (typeof raw !== "string" || key === "_next") return;
+        var value = raw.trim();
         payload[key] = payload[key] ? payload[key] + ", " + value : value;
       });
 

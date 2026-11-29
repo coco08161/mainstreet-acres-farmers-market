@@ -76,8 +76,9 @@
     <section class="paper-grain" id="apply">
       <div class="wrap apply-grid">
         <div class="form-card" data-reveal>
-          <form id="vendor-form" action="https://formsubmit.co/stephanie@cmgproducts.net" method="POST" novalidate>
+          <form id="vendor-form" action="https://formsubmit.co/stephanie@cmgproducts.net" method="POST" enctype="multipart/form-data" novalidate>
             <input type="hidden" name="_subject" value="New vendor application – Mainstreet Acres Farmers Market">
+            <input type="hidden" name="_next" value="">
             <input type="hidden" name="_template" value="table">
             <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off" aria-hidden="true">
             <input type="hidden" name="_captcha" value="false">
@@ -128,6 +129,17 @@
                   <label for="f-products">Tell us about your products</label>
                   <textarea maxlength="2000" id="f-products" name="Products" placeholder="What you make or grow, price range, what makes it special…" required></textarea>
                 </div>
+                <div class="field full">
+                  <span class="label" id="photos-label">Photos of your products or booth <span class="opt">(optional, up to 3)</span></span>
+                  <label class="dropzone" for="f-photos">
+                    <input id="f-photos" name="attachment" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple aria-describedby="photos-hint">
+                    <span class="dz-icon" aria-hidden="true">📷</span>
+                    <span class="dz-text"><b>Add photos</b> or drag them here</span>
+                    <span class="dz-sub" id="photos-hint">JPG, PNG, WebP or iPhone photos. We shrink them before sending.</span>
+                  </label>
+                  <ul class="thumbs" id="photo-thumbs" aria-live="polite"></ul>
+                  <p class="hint" id="photo-msg" role="status"></p>
+                </div>
                 <div class="field full food-only" id="food-block">
                   <label for="f-license">Florida license or permit</label>
                   <input id="f-license" name="Florida license / permit" type="text" maxlength="120" placeholder="e.g. Cottage food operation, FDACS permit #, DBPR license #">
@@ -138,14 +150,8 @@
 
             <fieldset>
               <legend><span class="num">3</span> When you'd like to sell</legend>
+              <p class="hint" style="margin:-6px 0 16px">Mainstreet Acres is a weekend market: vendors set up Saturday <strong>and</strong> Sunday, 10 AM – 3 PM.</p>
               <div class="fields">
-                <div class="field full">
-                  <span class="label" id="days-label">Preferred days</span>
-                  <div class="choices" role="group" aria-labelledby="days-label">
-                    <label class="chip"><input type="checkbox" name="Days" value="Saturday"><span>Saturdays</span></label>
-                    <label class="chip"><input type="checkbox" name="Days" value="Sunday"><span>Sundays</span></label>
-                  </div>
-                </div>
                 <div class="field full">
                   <span class="label" id="freq-label">How often?</span>
                   <div class="choices" role="radiogroup" aria-labelledby="freq-label">
