@@ -430,3 +430,6 @@ legend .num { display: grid; place-items: center; width: 40px; height: 40px; bor
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* Slow FormSubmit reply: note under the thank-you (2026-12-11) */
+.form-late { margin-top: 14px; font-size: 14.5px; line-height: 1.5; opacity: .85; }

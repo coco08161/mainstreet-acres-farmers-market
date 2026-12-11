@@ -235,23 +235,32 @@
       });
 
       sending = true; btn.disabled = true; btnLabel.textContent = "Sending…";
-      var ctrl = new AbortController();
-      var timer = setTimeout(function () { ctrl.abort(); }, 12000);
+      // FormSubmit can take a minute to answer. After 10 s we thank the vendor
+      // and keep waiting in the background (no resend, so no duplicate emails);
+      // a late failure updates the note so the application isn't silently lost.
+      var slow = false, late = null;
+      var slowTimer = setTimeout(function () {
+        slow = true; showSuccess();
+        late = document.createElement("p"); late.className = "form-late"; success.appendChild(late);
+        late.innerHTML = 'It can take a minute to reach us. If you don’t hear back within a few days, call <a href="tel:+13052222226">305.222.2226</a> or email <a href="mailto:stephanie@cmgproducts.net">stephanie@cmgproducts.net</a>.';
+      }, 10000);
       fetch(form.action.replace("formsubmit.co/", "formsubmit.co/ajax/"), {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify(payload),
-        signal: ctrl.signal
+        body: JSON.stringify(payload)
       }).then(function (res) {
         if (!res.ok) throw new Error("HTTP " + res.status);
         return res.json().catch(function () { return {}; });
       }).then(function (json) {
         if (json.success === false || json.success === "false") throw new Error(json.message || "Not sent");
-        showSuccess();
+        clearTimeout(slowTimer);
+        if (!slow) showSuccess(); else if (late) late.textContent = "Received. We’ll be in touch soon.";
       }).catch(function () {
+        clearTimeout(slowTimer);
+        if (slow) { late.innerHTML = 'We couldn’t confirm your application reached us. Please email it to <a href="mailto:stephanie@cmgproducts.net">stephanie@cmgproducts.net</a> or call <a href="tel:+13052222226">305.222.2226</a>.'; return; }
         errorEl.innerHTML = 'Something went wrong sending your application. Please try again, or email us at <a href="mailto:stephanie@cmgproducts.net">stephanie@cmgproducts.net</a>.';
         sending = false; btn.disabled = false; btnLabel.textContent = "Try again";
-      }).then(function () { clearTimeout(timer); });
+      });
     });
   }
 
